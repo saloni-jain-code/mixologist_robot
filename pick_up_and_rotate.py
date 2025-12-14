@@ -17,7 +17,7 @@ import sys
 import matplotlib.pyplot as plt
 import settings as s
 import random
-from helper import (count_particles_in_cup, add_coordinate_frame, pour_drink)
+from helper import (count_particles_in_cup, add_coordinate_frame, pour_drink, get_camera_render, get_object_detection_accuracy)
 import google.generativeai as genai
 
 load_dotenv()  
@@ -98,6 +98,9 @@ def main():
             camera_lookat = (0.0, 0.0, 0.5),
             camera_fov    = 30,
             max_FPS       = 60,
+        ),
+        vis_options = gs.options.VisOptions(
+            ambient_light    = s.AMBIENT_LIGHT_SETTING, # ambient light setting
         ),
         show_viewer = True,
     )
@@ -211,9 +214,11 @@ def main():
     COLOR_CUP_POSITIONS  = [MID_CUP_SHELF_POS_1, MID_CUP_SHELF_POS_2, MID_CUP_SHELF_POS_3, MID_CUP_SHELF_POS_4]
     LIQUID_COLORS        = [s.BLUE, s.RED, s.GREEN, s.PINK]
     RAND                 = 0 # random.randint(0, 1)
+    RAND_POS            = [0, 1, 2, 3]
+    random.shuffle(RAND_POS)
 
     # RED CUP (randomly left or right)
-    red_cup_pos = COLOR_CUP_POSITIONS[0]
+    red_cup_pos = COLOR_CUP_POSITIONS[RAND_POS[0]]
     red_cup = scene.add_entity(
         gs.morphs.Mesh(
             file=s.RED_CUP_FILE,
@@ -238,7 +243,7 @@ def main():
     )
 
     # BLUE CUP (the other shelf position)
-    blue_cup_pos = COLOR_CUP_POSITIONS[1] # changed to hardcoded for now
+    blue_cup_pos = COLOR_CUP_POSITIONS[RAND_POS[1]] # changed to hardcoded for now
     blue_cup = scene.add_entity(
         gs.morphs.Mesh(
             file=s.BLUE_CUP_FILE,
@@ -263,7 +268,7 @@ def main():
     )
 
     # GREEN CUP
-    green_cup_pos = COLOR_CUP_POSITIONS[2]
+    green_cup_pos = COLOR_CUP_POSITIONS[RAND_POS[2]]
     green_cup = scene.add_entity(
         gs.morphs.Mesh(
             file=s.GREEN_CUP_FILE,
@@ -288,7 +293,7 @@ def main():
     )
 
     # PINK CUP
-    pink_cup_pos = COLOR_CUP_POSITIONS[3]
+    pink_cup_pos = COLOR_CUP_POSITIONS[RAND_POS[3]]
     pink_cup = scene.add_entity(
         gs.morphs.Mesh(
             file=s.PINK_CUP_FILE,
@@ -392,6 +397,17 @@ def main():
         "green": green_cup,
         "pink": pink_cup
     }
+    true_pos_mappings = {
+        "red": red_cup_pos + np.array([0, 0, 0.09]),
+        "blue": blue_cup_pos + np.array([0, 0, 0.09]),
+        "green": green_cup_pos + np.array([0, 0, 0.09]),
+        "pink": pink_cup_pos + np.array([0, 0, 0.09])
+    }
+
+    cups, depth = get_camera_render(cam)
+    object_detection_accuracy = get_object_detection_accuracy(cups, cam, true_pos_mappings)
+    print(f"LIGHT SETTING: {s.AMBIENT_LIGHT_SETTING}, OBJECT DETECTION ACCURACY: {object_detection_accuracy*100}%")
+
     for index, (mixer, lvl) in enumerate(dictionary_response.items()):
         next_mixer = None
         if index < len(dictionary_response) - 1:

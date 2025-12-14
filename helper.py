@@ -145,7 +145,6 @@ def get_camera_render(cam):
     cups = detect_colored_cups(bgr_frame)
     print(cups)
     gray = cv2.cvtColor(rgb_arr, cv2.COLOR_BGR2GRAY)
-
     if len(cups["red"]) > 0:
         red_cup_x = cups["red"][0][0]
         red_cup_y = cups["red"][0][1]
@@ -490,9 +489,24 @@ def stir(scene, franka):
     for _ in range(30):
         scene.step()
 
+def get_object_detection_accuracy(cups, cam, true_pos_mappings):
+        correctly_detected = 0
+        for mixer in cups:
+            if len(cups[mixer]) > 0:
+                mixer_cup_x = cups[mixer][0][0]
+                mixer_cup_y = cups[mixer][0][1]
+                K = cam.intrinsics
+                cup_pos = pixel_to_world(K, mixer_cup_x, mixer_cup_y)
+                if np.all(np.abs(true_pos_mappings[mixer] - cup_pos) < settings.EPSILON):
+                    correctly_detected += 1
+        return correctly_detected / settings.TOTAL_MIXERS
+
 def pour_drink(scene, franka, mixer_name, cup_entity, cam, pour_level, index, next_mixer_name=None):
     cups, depth = get_camera_render(cam)
     
+    if len(cups[mixer_name]) == 0:
+        print(f"Skipping {mixer_name} because it was not detected")
+        return
     mixer_cup_x = cups[mixer_name][0][0]
     mixer_cup_y = cups[mixer_name][0][1]
 
@@ -500,10 +514,10 @@ def pour_drink(scene, franka, mixer_name, cup_entity, cam, pour_level, index, ne
     
     cup_pos = pixel_to_world(K, mixer_cup_x, mixer_cup_y)
     print(f"{mixer_name} CUP POS WORLD COORDINATES: {cup_pos}")
-    print("TRUE MID CUP START POS 1", settings.MID_CUP_START_POS_1)
-    print("TRUE MID CUP START POS 2", settings.MID_CUP_START_POS_2)
-    print("TRUE MID CUP START POS 3", settings.MID_CUP_START_POS_3)
-    print("TRUE MID CUP START POS 4", settings.MID_CUP_START_POS_4)
+    print("TRUE MID CUP START POS 1", np.array(settings.MID_CUP_START_POS_1) + np.array([0, 0, 0.4]))
+    print("TRUE MID CUP START POS 2", np.array(settings.MID_CUP_START_POS_2) + np.array([0, 0, 0.4]))
+    print("TRUE MID CUP START POS 3", np.array(settings.MID_CUP_START_POS_3) + np.array([0, 0, 0.4]))
+    print("TRUE MID CUP START POS 4", np.array(settings.MID_CUP_START_POS_4) + np.array([0, 0, 0.4]))
 
     move_off_shelf_dist = 0.12
 
