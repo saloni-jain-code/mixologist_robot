@@ -154,7 +154,15 @@ def get_camera_render(cam):
         blue_cup_x = cups["blue"][0][0]
         blue_cup_y = cups["blue"][0][1]
         plt.plot(blue_cup_x, blue_cup_y, 'bo') 
-    plt.imshow(gray)
+    if len(cups["green"]) > 0:
+        green_cup_x = cups["green"][0][0]
+        green_cup_y = cups["green"][0][1]
+        plt.plot(green_cup_x, green_cup_y, 'go') 
+    if len(cups["pink"]) > 0:
+        pink_cup_x = cups["pink"][0][0]
+        pink_cup_y = cups["pink"][0][1]
+        plt.plot(pink_cup_x, pink_cup_y, 'mo') 
+    plt.imshow(rgb_arr)
     plt.show()
     
     return cups, depth_arr
@@ -417,6 +425,7 @@ def rotate(scene, franka, pour_level, direction=1):
     print("- CURRENT ANGLE:", current_angle)
     target_angle = direction*settings.POUR_LEVELS[pour_level]
 
+    target_angle = current_angle - settings.POUR_LEVELS[pour_level]
     print("- TARGET ANGLE:", target_angle)
     n_steps = settings.POUR_SPEED[pour_level]  # More steps = slower rotation
 
@@ -437,7 +446,7 @@ def rotate(scene, franka, pour_level, direction=1):
     for i in range(100):
         if i == 0:
             franka.control_dofs_position(
-                np.array([0]),          # target angle in radians
+                np.array([current_angle]),          # target angle in radians
                 np.array([joint7_idx]),   # which joint to command
             )
         # print("control force:", franka.get_dofs_control_force([joint7_idx]))
@@ -491,9 +500,10 @@ def pour_drink(scene, franka, mixer_name, cup_entity, cam, pour_level, index, ne
     
     cup_pos = pixel_to_world(K, mixer_cup_x, mixer_cup_y)
     print(f"{mixer_name} CUP POS WORLD COORDINATES: {cup_pos}")
-    print("TRUE MID LEFT CUP START POS", settings.MID_LEFT_CUP_START_POS)
-    print("TRUE MID RIGHT CUP START POS", settings.MID_RIGHT_CUP_START_POS)
-
+    print("TRUE MID CUP START POS 1", settings.MID_CUP_START_POS_1)
+    print("TRUE MID CUP START POS 2", settings.MID_CUP_START_POS_2)
+    print("TRUE MID CUP START POS 3", settings.MID_CUP_START_POS_3)
+    print("TRUE MID CUP START POS 4", settings.MID_CUP_START_POS_4)
 
     move_off_shelf_dist = 0.12
 
@@ -507,6 +517,7 @@ def pour_drink(scene, franka, mixer_name, cup_entity, cam, pour_level, index, ne
     move_dist(scene, franka, 1, move_off_shelf_dist)  # move it off the shelf
     checkpoint(franka, "After Move Off Shelf")
     current_position = cup_entity.get_pos().cpu().numpy()
+    # z_offset = settings.POUR_LOCATION[2] - current_position[2]
     lift(scene, franka, current_position, settings.LIFT_HEIGHT)
     checkpoint(franka, "After Lift")
     move_dist(scene, franka, 1, -move_off_shelf_dist)  # move it back on the shelf to pour in target cup

@@ -79,12 +79,9 @@ def main():
 
     print("Pour level (high, medium, or low): ", pour_level)
 
-    pour_level = sys.argv[1] if len(sys.argv) > 1 else "medium"
-    print("Pour level (high, medium, or low): ", pour_level)
-
     ########################## init and create a scene ##########################
     gs.init(
-        backend=gs.cpu, 
+        backend=gs.gpu, 
         logging_level='warning'
     )
 
@@ -92,6 +89,9 @@ def main():
     scene = gs.Scene(
         sim_options = gs.options.SimOptions(
             dt = 0.01,
+        ),
+        rigid_options = gs.options.RigidOptions(
+            max_collision_pairs=2000
         ),
         viewer_options = gs.options.ViewerOptions(
             camera_pos    = (3, -1, 1.5),
@@ -194,16 +194,21 @@ def main():
         return np.array([x, y, shelf_top_z + liquid_height / 2.0])
 
     # Use original X/Y from your settings, but override Z so they sit on the shelf
-    LEFT_CUP_X, LEFT_CUP_Y, _  = s.MID_LEFT_CUP_START_POS
-    RIGHT_CUP_X, RIGHT_CUP_Y, _ = s.MID_RIGHT_CUP_START_POS
+    # LEFT_CUP_X, LEFT_CUP_Y, _  = s.MID_LEFT_CUP_START_POS
+    # RIGHT_CUP_X, RIGHT_CUP_Y, _ = s.MID_RIGHT_CUP_START_POS
 
-    MID_LEFT_CUP_SHELF_POS  = cup_on_shelf(LEFT_CUP_X,  LEFT_CUP_Y,  s.CUP_HEIGHT)
-    MID_RIGHT_CUP_SHELF_POS = cup_on_shelf(RIGHT_CUP_X, RIGHT_CUP_Y, s.CUP_HEIGHT)
-    LOW_LEFT_CUP_SHELF_POS  = cup_on_shelf(LEFT_CUP_X,  LEFT_CUP_Y,  s.CUP_HEIGHT - 0.4)
-    LOW_RIGHT_CUP_SHELF_POS = cup_on_shelf(RIGHT_CUP_X, RIGHT_CUP_Y, s.CUP_HEIGHT - 0.4)
+    MID_CUP_SHELF_POS_1 = cup_on_shelf(s.MID_CUP_START_POS_1[0], s.MID_CUP_START_POS_1[1], s.MID_CUP_START_POS_1[2])
+    MID_CUP_SHELF_POS_2 = cup_on_shelf(s.MID_CUP_START_POS_2[0], s.MID_CUP_START_POS_2[1], s.MID_CUP_START_POS_2[2])
+    MID_CUP_SHELF_POS_3 = cup_on_shelf(s.MID_CUP_START_POS_3[0], s.MID_CUP_START_POS_3[1], s.MID_CUP_START_POS_3[2])
+    MID_CUP_SHELF_POS_4 = cup_on_shelf(s.MID_CUP_START_POS_4[0], s.MID_CUP_START_POS_4[1], s.MID_CUP_START_POS_4[2])
+
+    # MID_LEFT_CUP_SHELF_POS  = cup_on_shelf(LEFT_CUP_X,  LEFT_CUP_Y,  s.CUP_HEIGHT)
+    # MID_RIGHT_CUP_SHELF_POS = cup_on_shelf(RIGHT_CUP_X, RIGHT_CUP_Y, s.CUP_HEIGHT)
+    # LOW_LEFT_CUP_SHELF_POS  = cup_on_shelf(LEFT_CUP_X,  LEFT_CUP_Y,  s.CUP_HEIGHT - 0.4)
+    # LOW_RIGHT_CUP_SHELF_POS = cup_on_shelf(RIGHT_CUP_X, RIGHT_CUP_Y, s.CUP_HEIGHT - 0.4)
 
     COLOR_CUP_FILES      = [s.BLUE_CUP_FILE, s.RED_CUP_FILE, s.GREEN_CUP_FILE, s.PINK_CUP_FILE]
-    COLOR_CUP_POSITIONS  = [MID_LEFT_CUP_SHELF_POS, MID_RIGHT_CUP_SHELF_POS, LOW_LEFT_CUP_SHELF_POS, LOW_RIGHT_CUP_SHELF_POS]
+    COLOR_CUP_POSITIONS  = [MID_CUP_SHELF_POS_1, MID_CUP_SHELF_POS_2, MID_CUP_SHELF_POS_3, MID_CUP_SHELF_POS_4]
     LIQUID_COLORS        = [s.BLUE, s.RED, s.GREEN, s.PINK]
     RAND                 = 0 # random.randint(0, 1)
 
@@ -375,11 +380,17 @@ def main():
     #     right_cup_y = blue_cup_y
     
     # pour left cup first
+    dictionary_response = {
+        "red": "high",
+        "green": "medium",
+        "blue": "low",
+        # "pink": "high"
+    }
     cup_entity_dict = {
         "red": red_cup,
         "blue": blue_cup,
         "green": green_cup,
-        "pink": pink_cup,
+        "pink": pink_cup
     }
     for index, (mixer, lvl) in enumerate(dictionary_response.items()):
         next_mixer = None
@@ -396,15 +407,24 @@ def main():
 
     in_red_cup, total_red = count_particles_in_cup(red_cup, red_liquid, s.CUP_HEIGHT, s.CUP_RADIUS)
     in_blue_cup, total_blue = count_particles_in_cup(blue_cup, blue_liquid, s.CUP_HEIGHT, s.CUP_RADIUS)
+    in_green_cup, total_green = count_particles_in_cup(green_cup, green_liquid, s.CUP_HEIGHT, s.CUP_RADIUS)
+    in_pink_cup, total_pink = count_particles_in_cup(pink_cup, pink_liquid, s.CUP_HEIGHT, s.CUP_RADIUS)
+
     red_in_target_cup, total = count_particles_in_cup(target_cup, red_liquid, s.TARGET_CUP_HEIGHT, s.TARGET_CUP_RADIUS)
     blue_in_target_cup, total = count_particles_in_cup(target_cup, blue_liquid, s.TARGET_CUP_HEIGHT, s.TARGET_CUP_RADIUS)
-    total_in_target_cup = red_in_target_cup + blue_in_target_cup
-    total_particles = total_red + total_blue
+    green_in_target_cup, total = count_particles_in_cup(target_cup, green_liquid, s.TARGET_CUP_HEIGHT, s.TARGET_CUP_RADIUS)
+    pink_in_target_cup, total = count_particles_in_cup(target_cup, pink_liquid, s.TARGET_CUP_HEIGHT, s.TARGET_CUP_RADIUS)
+
+    total_in_target_cup = red_in_target_cup + blue_in_target_cup + green_in_target_cup + pink_in_target_cup
+    total_particles = total_red + total_blue + total_green + total_pink
     # print(f"\n=== Final Particle Results ===")
     print(f"Total particles in red cup: {in_red_cup}/{total_red} ({100*in_red_cup/total_red:.1f}%)")
     print(f"Total particles in blue cup: {in_blue_cup}/{total_blue} ({100*in_blue_cup/total_blue:.1f}%)")
+    print(f"Total particles in green cup: {in_green_cup}/{total_green} ({100*in_green_cup/total_green:.1f}%)")
+    print(f"Total particles in pink cup: {in_pink_cup}/{total_pink} ({100*in_pink_cup/total_pink:.1f}%)")
+
     print(f"Total particles in target cup: {total_in_target_cup}/{total_particles} ({100*total_in_target_cup/total_particles:.1f}%)")
-    print(f"Percentage spilled: {100*(1 - (in_blue_cup + in_red_cup + total_in_target_cup) / total_particles):.1f}%")
+    print(f"Percentage spilled: {100*(1 - (in_blue_cup + in_red_cup + in_green_cup + in_pink_cup + total_in_target_cup) / total_particles):.1f}%")
 
 if __name__ == "__main__":
     main()
