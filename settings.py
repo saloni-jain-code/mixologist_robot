@@ -1,5 +1,5 @@
 POUR_LEVELS = {"high":1.8, "medium": 1.76, "low": 1.73}
-POUR_SPEED = {"high":550, "medium": 400, "low": 400}
+POUR_SPEED = {"high":250, "medium": 200, "low": 150}
 X_OFFSET = {"high": 0.08, "medium": 0.07, "low": 0.04} 
 
 BLUE_CUP_FILE = 'files/blue_cup.glb'
@@ -38,7 +38,7 @@ ROD_HEIGHT = 0.2
 ROD_RADIUS = 0.005
 ROD_START_POS = (TARGET_CUP_START_POS[0] - 0.25, TARGET_CUP_START_POS[1], TARGET_CUP_START_POS[2] + (ROD_HEIGHT / 2))
 
-LIFT_HEIGHT = 0.4
+LIFT_HEIGHT = 0.43
 
 CAM_POS = (0.55 + CUP_SHELF_X_OFFSET, CUP_SHELF_Y_OFFSET - 1.0, 0.5)
 

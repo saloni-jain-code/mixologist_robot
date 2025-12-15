@@ -62,22 +62,22 @@ Now respond for this user request:
 """
 
 def main(): 
-    genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+    # genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
 
-    model = genai.GenerativeModel("gemini-2.5-flash")
-    user_text = ""
+    # model = genai.GenerativeModel("gemini-2.5-flash")
+    # user_text = ""
 
-    user_text = input("User: ")
+    # user_text = input("User: ")
 
-    prompt = BARTENDER_PROMPT.format(request=user_text)
-    response = model.generate_content(prompt)
-    print(response.text)
-    dictionary_response = json.loads(response.text)
-    print(dictionary_response)
+    # prompt = BARTENDER_PROMPT.format(request=user_text)
+    # response = model.generate_content(prompt)
+    # print(response.text)
+    # dictionary_response = json.loads(response.text)
+    # print(dictionary_response)
 
-    pour_level = sys.argv[1] if len(sys.argv) > 1 else "medium"
+    # pour_level = sys.argv[1] if len(sys.argv) > 1 else "medium"
 
-    print("Pour level (high, medium, or low): ", pour_level)
+    # print("Pour level (high, medium, or low): ", pour_level)
 
     ########################## init and create a scene ##########################
     gs.init(
@@ -194,7 +194,7 @@ def main():
         return np.array([x, y, shelf_top_z + cup_height / 2.0])
 
     def liquid_on_shelf(x, y, liquid_height):
-        return np.array([x, y, shelf_top_z + liquid_height / 2.0])
+        return np.array([x, y, shelf_top_z + liquid_height / 2.0 + 0.06])
 
     # Use original X/Y from your settings, but override Z so they sit on the shelf
     # LEFT_CUP_X, LEFT_CUP_Y, _  = s.MID_LEFT_CUP_START_POS
@@ -215,7 +215,7 @@ def main():
     LIQUID_COLORS        = [s.BLUE, s.RED, s.GREEN, s.PINK]
     RAND                 = 0 # random.randint(0, 1)
     RAND_POS            = [0, 1, 2, 3]
-    random.shuffle(RAND_POS)
+    # random.shuffle(RAND_POS)
 
     # RED CUP (randomly left or right)
     red_cup_pos = COLOR_CUP_POSITIONS[RAND_POS[0]]

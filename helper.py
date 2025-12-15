@@ -298,7 +298,7 @@ def side_grasp_quat(approach_dir_world, up_hint_world=np.array([0,0,1]), order="
         return np.array([x,y,z,w])
     
 side_quat = side_grasp_quat(approach_dir, np.array([0,0,1]), order="wxyz")
-pregrasp_offset  = 0.24 # distance between grasp setup and actual grasp
+pregrasp_offset  = 0.26 # distance between grasp setup and actual grasp
 gripper_offset = np.array([0.0, 0.10, 0.0]) # offset from center of end-effector to center of grip
 retreat_distance = 0 # 0.16
 open_width  = 0.06
@@ -321,13 +321,13 @@ def approach(scene, franka, cup_pos):
     )
     q_pre[-2:] = open_width #open end-effector
 
-    path = franka.plan_path(qpos_goal=q_pre, num_waypoints=500)
+    path = franka.plan_path(qpos_goal=q_pre, num_waypoints=200)
     for wp in path:
         franka.control_dofs_position(wp)
         scene.step()
     # ------------- approach ----------------
-    for _ in range(80): scene.step()
-    n_cart_steps_in = 200 #20
+    # for _ in range(10): scene.step()
+    n_cart_steps_in = 150
     for i in range(1, n_cart_steps_in + 1):
         a = i / n_cart_steps_in
         p = (1 - a) * pregrasp_pos + a * grasp_pos # straight line interpolation
@@ -335,12 +335,12 @@ def approach(scene, franka, cup_pos):
         q[-2:] = open_width # last two joints are gripper positions, so this just keeps gripper open
         franka.control_dofs_position(q)
         scene.step()
-    for _ in range(20): scene.step()
+    for _ in range(10): scene.step()
 
 # ------------- grasp ----------------
 def grasp(scene, franka):
     franka.control_dofs_force(np.array([close_force, close_force]), fingers_dof)
-    for _ in range(70): scene.step() # before it was 140
+    for _ in range(10): scene.step()
 
 def ungrasp(scene, franka):
     n_steps = 40
@@ -351,7 +351,6 @@ def ungrasp(scene, franka):
         if i == (n_steps // 2):
             franka.control_dofs_position([0.2, 0.2], fingers_dof)
         scene.step()
-    for _ in range(70): scene.step() # before it was 140
 
 # ------------- lift ----------------
 def lift(scene, franka, cup_pos, lift_height):
@@ -375,8 +374,6 @@ def lift(scene, franka, cup_pos, lift_height):
         )
         franka.control_dofs_position(q_lift[:-2], motors_dof)
         scene.step()
-    for _ in range(100):
-        scene.step()
 
 def move_dist(scene, franka, direction, dist, n_move_steps=50):
     '''
@@ -388,7 +385,6 @@ def move_dist(scene, franka, direction, dist, n_move_steps=50):
     current_pos = end_effector.get_pos().cpu().numpy()
     target_pos_closer = current_pos.copy()
     target_pos_closer[direction] += dist  # move dist in +direction
-    # n_move_steps = 50
 
     for i in range(n_move_steps):
         alpha = i / n_move_steps
@@ -403,7 +399,7 @@ def move_dist(scene, franka, direction, dist, n_move_steps=50):
         franka.control_dofs_position(q_move[:-2], motors_dof)
         scene.step()
     
-    for _ in range(30):
+    for _ in range(10):
         scene.step()
 
 def get_current_angle(franka):
@@ -439,19 +435,21 @@ def rotate(scene, franka, pour_level, direction=1):
         )
         scene.step()
 
-    for _ in range(50):
-        scene.step()
+    # for _ in range(10):
+    #     scene.step()
 
-    for i in range(100):
+    for i in range(50):
+        alpha = i / 50
+        i_angle = (1 - alpha) * target_angle + alpha * current_angle
         if i == 0:
             franka.control_dofs_position(
-                np.array([current_angle]),          # target angle in radians
+                np.array([i_angle]),          # target angle in radians
                 np.array([joint7_idx]),   # which joint to command
             )
         # print("control force:", franka.get_dofs_control_force([joint7_idx]))
         scene.step()
 
-    for _ in range(40):
+    for _ in range(10):
         scene.step()
 
 # ------------- move circularly to stir ----------------
@@ -546,8 +544,8 @@ def pour_drink(scene, franka, mixer_name, cup_entity, cam, pour_level, index, ne
     move_dist(scene, franka, 1, move_off_shelf_dist)  # move it off the shelf
     move_dist(scene, franka, 0, -dist_to_move) 
     
-    lift(scene, franka, cup_entity.get_pos().cpu().numpy(), -settings.LIFT_HEIGHT + 0.07)
-    move_dist(scene, franka, 1, -move_off_shelf_dist)  # move it back on the shelf
+    lift(scene, franka, cup_entity.get_pos().cpu().numpy(), -settings.LIFT_HEIGHT + 0.05)
+    move_dist(scene, franka, 1, -move_off_shelf_dist + 0.03)  # move it back on the shelf
     ungrasp(scene, franka)
     move_dist(scene, franka, 1, move_off_shelf_dist)
 
